@@ -82,7 +82,7 @@ data.js                 locais, chaves, partidas e checklist — edite aqui
 sw.js                   service worker (offline)
 manifest.webmanifest    instalação como app
 apps-script/Code.gs     backend opcional de sincronização no Google Sheets
-.github/workflows/      deploy automático no GitHub Pages
+.github/ISSUE_TEMPLATE/  modelo de issue para correção de dados
 ```
 
 ## Contribuir
