@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DMZ Hajin Ops</title>
+<meta name="description" content="Mapa interativo e central de farm para o DMZ de Modern Warfare 4 (Hajin): rotas, chaves, checklist e ritmo de XP. Funciona offline.">
+<meta name="theme-color" content="#3f5233">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: carta tática de campo, direta e operacional
+   IDEA: o Tac-Map do jogo com marcações à mão e um caderno de operações ao lado
+   PICTURE: mapa de Hajin com zoom, pinos, rota desenhada e camadas
+   COLOUR and TYPE: oliva profundo, papel cáqui, âmbar de marcação; Barlow Condensed + Barlow
+   LAYOUT: barra de modos, mapa grande + ficha do local; abaixo partidas, chaves, pré-deploy e registro de farm */
+:root{color-scheme:light dark;--bg:light-dark(#e9e4d4,#141a12);--paper:light-dark(#f4f0e3,#1c2419);--ink:light-dark(#1d2418,#e6e2d2);--mute:light-dark(#5b6150,#a3a893);--line:light-dark(#c9c2a8,#33402d);--olive:light-dark(#3f5233,#8fa877);--onol:light-dark(#f4f0e3,#141a12);--amber:#e8901f;--red:#c2392f;--teal:#1f8a6f;--gray:#7d7f72;--gold:#f2c230}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+.band{padding:clamp(18px,3vw,40px) max(4vw,14px)}.wrap{max-width:1240px;margin:0 auto}
+button,.btn,select,input{font:500 15px Barlow,sans-serif;color:var(--ink)}
+button,.btn{min-height:44px;padding:9px 13px;border-radius:6px;border:1.5px solid var(--olive);background:var(--paper);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+input,select{font-size:16px;min-height:44px;padding:8px 10px;border-radius:6px;border:1.5px solid var(--line);background:var(--paper)}
+button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+button[aria-pressed=true]{background:var(--olive);color:var(--onol)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--olive);color:var(--onol)}
+.top h1{font-size:clamp(30px,4.6vw,46px)}.top p{margin:6px 0 0;max-width:76ch;opacity:.92}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.nav a{color:inherit;font-weight:500;padding:8px 12px;border:1px solid currentColor;border-radius:6px;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+</style>
+<header class="band top"><div class="wrap">
+<h1>DMZ Hajin Ops</h1>
+<p>Mapa com zoom, camadas, rota própria e pinos seus; ficha de cada local; controle de partidas, chaves e do seu ritmo de XP. Funciona offline e sincroniza com a sua planilha do Google, se você quiser.</p>
+<nav class="nav"><a href="#mapa">Mapa</a><a href="#partidas">Partidas</a><a href="#chaves">Chaves</a><a href="#deploy">Pré-deploy</a><a href="#ritmo">Ritmo de farm</a><a href="#sync">Sincronizar</a><a href="#dados">Backup</a></nav>
+</div></header>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}
+.bar .sep{width:1px;height:30px;background:var(--line)}
+.btn input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.hint{font-size:13px;color:var(--mute)}
+.map{position:relative;aspect-ratio:526/700;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#23281f;touch-action:none;user-select:none}
+.stage{position:absolute;inset:0;transform-origin:0 0}
+.stage>img,.stage>svg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.pin{position:absolute;left:0;top:0;transform:translate(-50%,-50%) scale(var(--iz,1));border:2px solid #fff;color:#fff;font:700 15px "Barlow Condensed",sans-serif;border-radius:50%;width:30px;height:30px;min-height:0;padding:0;display:grid;place-items:center;box-shadow:0 2px 6px #0009;justify-content:center}
+.pin.sm{width:22px;height:22px;font-size:11px}
+@media(max-width:600px){.pin{width:24px;height:24px;font-size:13px}.pin.sm{width:18px;height:18px}}
+.pin.cu{border-radius:5px;background:#6b4fbf!important}
+.pin.key::after{content:"K";position:absolute;right:-9px;top:-9px;width:16px;height:16px;border-radius:50%;background:#f4f0e3;color:#1d2418;font:700 10px Barlow,sans-serif;display:grid;place-items:center;border:1px solid #1d2418}
+.pin.has{box-shadow:0 0 0 4px var(--gold),0 2px 6px #0009}
+.pin.on{outline:3px solid var(--amber);outline-offset:3px}
+.pin.dim{opacity:.25}
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.zoom button{width:44px;justify-content:center;padding:0;background:#f4f0e3;color:#1d2418;border-color:#1d2418}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.side{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;position:sticky;top:10px}
+@media(max-width:900px){.side{position:static}}
+.side h3{font-size:27px}.side h4{font:700 17px "Barlow Condensed",sans-serif;margin:12px 0 4px;color:var(--mute)}
+.side ul{padding-left:18px;margin:0}.side li{margin:4px 0}
+.tag{display:inline-block;font-size:13px;font-weight:500;padding:2px 8px;border-radius:4px;margin:8px 6px 0 0;color:#fff}
+.search{position:relative;margin-bottom:12px}.search input{width:100%}
+.res{list-style:none;margin:6px 0 0;padding:0;max-height:240px;overflow:auto;border-radius:6px}
+.res button{width:100%;justify-content:flex-start;text-align:left;border-color:var(--line);margin-bottom:4px;flex-direction:column;align-items:flex-start;gap:0}
+.res small{color:var(--mute)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+</style>
+<main class="band" id="mapa"><div class="wrap grid">
+<section>
+<div class="bar" role="toolbar" aria-label="Modos do mapa">
+<button data-mode="ver" aria-pressed="true">Navegar</button>
+<button data-mode="rota" aria-pressed="false">Montar rota</button>
+<button data-mode="marcar" aria-pressed="false">Marcar ponto</button>
+<button data-mode="mover" aria-pressed="false">Mover pinos</button>
+<span class="sep"></span>
+<label class="btn">Carregar print do mapa<input id="up" type="file" accept="image/*"></label>
+</div>
+<div class="bar" aria-label="Camadas">
+<button data-layer="rota" aria-pressed="true">Rota principal</button>
+<button data-layer="chave" aria-pressed="true">Chaves</button>
+<button data-layer="fora" aria-pressed="true">Fora da rota</button>
+<button data-layer="meus" aria-pressed="true">Meus pontos</button>
+</div>
+<div class="map" id="map"><div class="stage" id="stage"></div>
+<div class="zoom"><button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button><button id="zfit" aria-label="Ver tudo">⤢</button></div></div>
+<p class="hint" id="st"></p>
+<div class="legend"><span><i style="background:var(--teal)"></i>Baixa</span><span><i style="background:var(--amber)"></i>Média</span><span><i style="background:var(--red)"></i>Alta/extrema</span><span><i style="background:var(--gray)"></i>Fora da rota</span><span><i style="background:#6b4fbf;border-radius:3px"></i>Seus pontos</span><span><i style="background:var(--gold)"></i>Você tem a chave</span><span>K = porta com chave</span></div>
+</section>
+<aside>
+<div class="search"><label class="hint" for="q">Buscar local, chave ou loot</label><input id="q" type="search" placeholder="ex.: vault, PPSh, bombeiro" autocomplete="off"><ul class="res" id="res"></ul></div>
+<div class="side" id="side" aria-live="polite"></div>
+</aside>
+</div></main>
+
+<style>
+.sec{border-top:1px solid var(--line)}.sec h2{font-size:clamp(26px,3.6vw,38px);margin-bottom:6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:14px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--paper)}
+.card.done{opacity:.6}.card.done strong{text-decoration:line-through}
+.card b{font:700 30px "Barlow Condensed",sans-serif;color:var(--amber);line-height:1}
+.card strong{font:700 20px "Barlow Condensed",sans-serif;display:block;margin:4px 0}
+.card .row button{min-height:40px;padding:6px 10px;font-size:14px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.chk input{width:22px;height:22px;min-height:0;margin-top:2px;accent-color:var(--olive)}
+.chk small{display:block;color:var(--mute)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 24px}
+.prog{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;background:var(--olive)}
+</style>
+<section class="band sec" id="partidas"><div class="wrap">
+<h2>Ordem das partidas</h2>
+<p>Solo, lobby Neutral, sempre Story Missions ou Dynamic Ops. Marque como feita e veja no mapa.</p>
+<div class="prog"><i id="pbar"></i></div><p class="hint" id="ptxt"></p>
+<div class="cards" id="steps"></div>
+</div></section>
+
+<section class="band sec" id="chaves"><div class="wrap">
+<h2>Minhas chaves</h2>
+<p>Marque as chaves que estão no seu Stash. O local onde cada uma abre ganha um anel dourado no mapa.</p>
+<div class="cols" id="keys"></div>
+</div></section>
+
+<section class="band sec" id="deploy"><div class="wrap">
+<h2>Checklist pré-deploy</h2>
+<p>Confira antes de cada partida. "Nova partida" limpa a lista.</p>
+<div class="cols" id="pre"></div>
+<div class="row"><button id="prereset">Nova partida</button></div>
+</div></section>
+
+<style>
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-items:end;margin-top:12px}
+.form label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin:16px 0}
+.kpi{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px}
+.kpi span{font-size:13px;color:var(--mute)}.kpi b{display:block;font:700 clamp(26px,4vw,34px) "Barlow Condensed",sans-serif;white-space:nowrap}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right;white-space:nowrap}
+textarea{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;padding:10px;border-radius:6px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
+</style>
+<section class="band sec" id="ritmo"><div class="wrap">
+<h2>Ritmo de farm</h2>
+<p>Anote cada partida com os números da tela de extração. A página calcula seu XP e dinheiro por hora e quanto falta para o nível 70 (1.165.573 XP de DMZ no total).</p>
+<form class="form" id="lf">
+<label>Tipo<select id="lt"><option>Story Mission</option><option>Dynamic Op</option><option>Free Roam</option></select></label>
+<label>Minutos<input id="lm" type="number" min="1" inputmode="numeric" required></label>
+<label>XP ganho<input id="lx" type="number" min="0" inputmode="numeric" required></label>
+<label>Dinheiro ($)<input id="lc" type="number" min="0" inputmode="numeric" value="0"></label>
+<label>Extraiu?<select id="le"><option value="1">Sim</option><option value="0">Morreu</option></select></label>
+<button type="submit">Adicionar partida</button>
+</form>
+<p class="hint" id="lerr" role="alert"></p>
+<div class="form"><label>XP de DMZ total que você tem hoje<input id="xpnow" type="number" min="0" inputmode="numeric" placeholder="veja na tela de progresso"></label></div>
+<div class="kpis" id="kpis"></div>
+<div class="scroll"><table><thead><tr><th>Tipo</th><th class="n">Min</th><th class="n">XP</th><th class="n">$</th><th>Exfil</th><th></th></tr></thead><tbody id="lb"></tbody></table></div>
+</div></section>
+
+<section class="band sec" id="sync"><div class="wrap">
+<h2>Sincronizar com Google Sheets</h2>
+<p>Cole a URL do seu Web App do Apps Script (passo a passo no README). Partidas, chaves, rota e pontos ficam iguais no celular e no PC. Sem URL, tudo continua só neste aparelho.</p>
+<div class="form"><label style="grid-column:1/-1">URL do Web App<input id="surl" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"></label></div>
+<div class="row"><button id="ssave">Salvar URL</button><button id="snow">Sincronizar agora</button></div>
+<p class="hint" id="sst" role="status"></p>
+</div></section>
+
+<section class="band sec" id="dados"><div class="wrap">
+<h2>Backup</h2>
+<p>Seus dados ficam só neste navegador. Copie o texto abaixo para guardar ou passar para outro aparelho; cole e importe para restaurar. O print do mapa não entra no backup.</p>
+<textarea id="bk" aria-label="Dados de backup"></textarea>
+<div class="row"><button id="bkcopy">Copiar</button><button id="bkload">Importar texto colado</button><button id="wipe">Apagar tudo</button></div>
+<p class="hint">Posições dos 13 locais seguem o mapa oficial de Hajin; bombeiro, cassino, Daesong Ridge e Compound Echo são aproximados. Dados de guias da comunidade de nov–dez 2026; confira no jogo. Projeto de fã, sem afiliação com Activision ou Infinity Ward.</p>
+</div></section>
+
+<script src="data.js"></script>
+<script>
+{
+const W=526,H=700,C={low:'var(--teal)',mid:'var(--amber)',hi:'var(--red)',off:'var(--gray)'},T={low:'Ameaça baixa',mid:'Ameaça média/mista',hi:'Ameaça alta/extrema',off:'Fora da rota'};
+const {L,K,STEPS,PRE}=window.DMZ;
+const KEY='dmz-hajin-ops-v1';let S={pos:{},route:[],custom:[],keys:{},done:{},pre:{},log:[],xpnow:'',layers:{rota:1,chave:1,fora:1,meus:1}};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+let img=null;try{img=localStorage.getItem('dmz-img-v1')}catch(e){}
+let pushT=null;const save=(remote=true)=>{if(remote)S.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}bk.value=JSON.stringify(S);if(remote&&surl()){clearTimeout(pushT);pushT=setTimeout(push,1500)}};
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('pt-BR');
+const map=$('map'),stage=$('stage'),side=$('side'),st=$('st'),bk=$('bk');
+const all=()=>L.concat(S.custom.map(c=>({...c,t:'cu',go:[c.note||'Ponto marcado por você.'],loot:[],keys:[]})));
+const P=id=>S.pos[id]||(all().find(l=>l.id===id)||{}),xy=id=>{const p=S.pos[id];if(p)return p;const l=all().find(l=>l.id===id);return l?[l.x,l.y]:[0,0]};
+const base=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><rect width="${W}" height="${H}" fill="#2b2a22"/><path d="M430 266C478 300 486 340 478 380C470 430 470 480 448 522L526 540V250Z" fill="#1d2b33"/><polygon points="45,222 150,212 228,262 330,274 430,266 478,300 468,420 448,522 330,546 200,522 62,500 36,380" fill="#4b5a52" stroke="#9fb3a6" stroke-width="2"/><path d="M60 300C120 330 160 300 210 340S300 300 360 330 420 300 450 330" fill="none" stroke="#2f4a52" stroke-width="7" opacity=".8"/><g fill="#e6e2d2" font-family="Barlow Condensed,sans-serif" font-size="10" font-weight="700" text-anchor="middle">${L.filter(l=>!l.sm&&l.id!=='casino').map(l=>`<text x="${l.x}" y="${l.y+31}" paint-order="stroke" stroke="#2b2a22" stroke-width="2.5">${esc(l.n.toUpperCase())}</text>`).join('')}</g></svg>`;
+let z=1,tx=0,ty=0,mode='ver',sel='mirae';
+function view(){const r=map.clientWidth,h=map.clientHeight;z=Math.max(1,Math.min(5,z));tx=Math.min(0,Math.max(r-r*z,tx));ty=Math.min(0,Math.max(h-h*z,ty));stage.style.transform=`translate(${tx}px,${ty}px) scale(${z})`;stage.style.setProperty('--iz',1/z)}
+function zoomAt(f,cx,cy){const nz=Math.max(1,Math.min(5,z*f));tx=cx-(cx-tx)*nz/z;ty=cy-(cy-ty)*nz/z;z=nz;view()}
+function focus(id){const[x,y]=xy(id);z=Math.max(z,2.2);tx=map.clientWidth/2-x/W*map.clientWidth*z;ty=map.clientHeight/2-y/H*map.clientHeight*z;view();show(id)}
+function layerOf(l){return l.t==='cu'?'meus':l.s?'rota':l.keys.length?'chave':'fora'}
+function draw(){
+const own=new Set(Object.keys(S.keys).filter(k=>S.keys[k]));
+const route=S.route.filter(id=>all().some(l=>l.id===id)).map(xy);
+stage.innerHTML=(img?`<img src="${img}" alt="">`:base)+`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${route.length>1?`<polyline points="${route.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#f2c230" stroke-width="3" stroke-dasharray="8 6" vector-effect="non-scaling-stroke"/>`:''}${route.map((p,i)=>`<g><circle cx="${p[0]+15}" cy="${p[1]-15}" r="8" fill="#f2c230"/><text x="${p[0]+15}" y="${p[1]-11.5}" font-size="10" font-weight="700" text-anchor="middle" fill="#1d2418">${i+1}</text></g>`).join('')}</svg>`+
+all().map(l=>{const[x,y]=xy(l.id),on=S.layers[layerOf(l)];const has=l.keys.some(k=>own.has(k));return `<button class="pin${l.sm?' sm':''}${l.t==='cu'?' cu':''}${l.keys.length?' key':''}${has?' has':''}${l.id===sel?' on':''}${on?'':' dim'}" data-id="${l.id}" style="left:${x/W*100}%;top:${y/H*100}%;background:${C[l.t]||''}" aria-label="${esc(l.n)}">${l.s||''}</button>`}).join('');
+view();
+st.textContent={ver:'Arraste para mover, roda do mouse ou pinça para zoom, toque num pino para a ficha.',rota:`Toque nos pinos na ordem da sua rota (${S.route.length} paradas).`,marcar:'Toque num ponto vazio do mapa para criar um pino seu.',mover:'Arraste os pinos para a posição certa.'}[mode];}
+function show(id){sel=id;const l=all().find(x=>x.id===id);if(!l)return;map.querySelectorAll('.pin').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
+const sec=(h,a)=>a.length?`<h4>${h}</h4><ul>${a.join('')}</ul>`:'';
+const keys=l.keys.map(k=>`<li>${S.keys[k]?'<b>Você tem:</b> ':''}<b>${esc(K[k][0])}</b>: ${esc(K[k][1])}</li>`);
+let h=`<h3>${l.s?l.s+'. ':''}${esc(l.n)}</h3><span class="tag" style="background:${l.t==='cu'?'#6b4fbf':C[l.t]}">${l.t==='cu'?'Seu ponto':T[l.t]}</span>${sec('O que fazer',l.go.map(x=>`<li>${esc(x)}</li>`))}${sec('Portas com chave',keys)}${sec('Loot',l.loot.map(x=>`<li>${esc(x)}</li>`))}`;
+h+=`<div class="row"><button data-act="addroute">${S.route.includes(id)?'Tirar da rota':'Pôr na minha rota'}</button>${l.t==='cu'?'<button data-act="del">Apagar ponto</button>':''}</div>`;
+if(l.t==='cu')h+=`<h4>Nome e nota</h4><input id="cn" value="${esc(l.n)}" style="width:100%"><input id="cnote" value="${esc(l.note||'')}" placeholder="ex.: telefone de Dynamic Op" style="width:100%;margin-top:6px"><div class="row"><button data-act="saveci">Salvar</button></div>`;
+side.innerHTML=h;}
+side.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
+if(act==='addroute'){S.route=S.route.includes(sel)?S.route.filter(x=>x!==sel):S.route.concat(sel)}
+if(act==='del'){S.custom=S.custom.filter(c=>c.id!==sel);S.route=S.route.filter(x=>x!==sel);sel='mirae'}
+if(act==='saveci'){const c=S.custom.find(c=>c.id===sel);if(c){c.n=$('cn').value.trim()||'Meu ponto';c.note=$('cnote').value.trim()}}
+save();draw();show(sel)});
+const pts=new Map();let drag=null,moved=false,pinch=0,downPin=null;
+const toMap=(cx,cy)=>{const r=map.getBoundingClientRect();return[Math.max(0,Math.min(W,((cx-r.left-tx)/z)/r.width*W)),Math.max(0,Math.min(H,((cy-r.top-ty)/z)/r.height*H))]};
+map.addEventListener('pointerdown',e=>{if(e.target.closest('.zoom'))return;pts.set(e.pointerId,[e.clientX,e.clientY]);map.setPointerCapture(e.pointerId);moved=false;const b=e.target.closest('.pin');downPin=b?b.dataset.id:null;drag=(mode==='mover'&&b)?b.dataset.id:null;if(pts.size===2){const[a,c]=[...pts.values()];pinch=Math.hypot(a[0]-c[0],a[1]-c[1])}});
+map.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const[px,py]=pts.get(e.pointerId);const dx=e.clientX-px,dy=e.clientY-py;if(Math.abs(dx)+Math.abs(dy)>2)moved=true;pts.set(e.pointerId,[e.clientX,e.clientY]);
+if(pts.size===2){const[a,c]=[...pts.values()];const d=Math.hypot(a[0]-c[0],a[1]-c[1]);const r=map.getBoundingClientRect();if(pinch)zoomAt(d/pinch,(a[0]+c[0])/2-r.left,(a[1]+c[1])/2-r.top);pinch=d;return}
+if(drag){S.pos[drag]=toMap(e.clientX,e.clientY).map(Math.round);const b=map.querySelector(`.pin[data-id="${drag}"]`);b.style.left=S.pos[drag][0]/W*100+'%';b.style.top=S.pos[drag][1]/H*100+'%';return}
+tx+=dx;ty+=dy;view()});
+const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);pinch=0;if(drag){const id=drag;drag=null;save();draw();show(id);return}
+if(moved||pts.size)return;
+if(downPin){const id=downPin;if(mode==='rota'){S.route=S.route.includes(id)?S.route.filter(x=>x!==id):S.route.concat(id);save();draw()}show(id)}
+else if(mode==='marcar'){const[x,y]=toMap(e.clientX,e.clientY).map(Math.round);const id='c'+Date.now();S.custom.push({id,n:'Meu ponto '+(S.custom.length+1),x,y,note:''});save();draw();show(id)}};
+map.addEventListener('pointerup',up);map.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);drag=null;pinch=0});
+map.addEventListener('wheel',e=>{e.preventDefault();const r=map.getBoundingClientRect();zoomAt(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+$('zin').onclick=()=>zoomAt(1.4,map.clientWidth/2,map.clientHeight/2);$('zout').onclick=()=>zoomAt(1/1.4,map.clientWidth/2,map.clientHeight/2);const fit=()=>{z=1.35;tx=map.clientWidth/2-262/W*map.clientWidth*z;ty=map.clientHeight/2-385/H*map.clientHeight*z;view()};$('zfit').onclick=fit;
+new ResizeObserver(()=>view()).observe(map);
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
+document.querySelectorAll('[data-layer]').forEach(b=>{b.setAttribute('aria-pressed',!!S.layers[b.dataset.layer]);b.onclick=()=>{S.layers[b.dataset.layer]=S.layers[b.dataset.layer]?0:1;b.setAttribute('aria-pressed',!!S.layers[b.dataset.layer]);save();draw()}});
+$('up').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{img=r.result;try{localStorage.setItem('dmz-img-v1',img)}catch(x){}draw()};r.readAsDataURL(f)};
+$('q').oninput=()=>{const q=$('q').value.trim().toLowerCase();if(!q){$('res').innerHTML='';return}
+const hits=[];all().forEach(l=>{const txt=[l.n,...l.go,...l.loot].join(' ').toLowerCase();if(txt.includes(q))hits.push([l.id,l.n,'Local']);l.keys.forEach(k=>{if((K[k][0]+' '+K[k][1]).toLowerCase().includes(q))hits.push([l.id,K[k][0],'Chave em '+l.n])})});
+$('res').innerHTML=hits.slice(0,12).map(([id,n,s])=>`<li><button data-go="${id}"><span>${esc(n)}</span><small>${esc(s)}</small></button></li>`).join('')||'<li class="hint">Nada encontrado.</li>'};
+$('res').onclick=e=>{const b=e.target.closest('[data-go]');if(b){focus(b.dataset.go);map.scrollIntoView({behavior:'smooth',block:'center'})}};
+function steps(){const n=STEPS.filter((_,i)=>S.done[i]).length;$('pbar').style.width=n/STEPS.length*100+'%';$('ptxt').textContent=`${n} de ${STEPS.length} partidas feitas`;
+$('steps').innerHTML=STEPS.map(([n,h,p],i)=>`<div class="card${S.done[i]?' done':''}"><b>${n}</b><strong>${esc(h)}</strong><span>${esc(p)}</span><div class="row"><button data-s="${i}" data-a="map">Ver rota no mapa</button><button data-s="${i}" data-a="ok">${S.done[i]?'Desfazer':'Feita'}</button></div></div>`).join('')}
+$('steps').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const i=+b.dataset.s;if(b.dataset.a==='ok'){S.done[i]=!S.done[i];save();steps()}else{S.route=STEPS[i][3].slice();save();draw();focus(STEPS[i][3][STEPS[i][3].length-1]);z=1.6;view();map.scrollIntoView({behavior:'smooth',block:'center'})}};
+function keys(){$('keys').innerHTML=Object.entries(K).map(([k,[n,d]])=>{const l=L.find(l=>l.keys.includes(k));return `<label class="chk"><input type="checkbox" data-k="${k}"${S.keys[k]?' checked':''}><span><b>${esc(n)}</b><small>${esc(l?l.n:'')} · ${esc(d)}</small></span></label>`}).join('')}
+$('keys').onchange=e=>{const k=e.target.dataset.k;if(!k)return;S.keys[k]=e.target.checked;save();draw();show(sel)};
+function pre(){$('pre').innerHTML=PRE.map(([n,d],i)=>`<label class="chk"><input type="checkbox" data-p="${i}"${S.pre[i]?' checked':''}><span>${esc(n)}${d?`<small>${esc(d)}</small>`:''}</span></label>`).join('')}
+$('pre').onchange=e=>{const i=e.target.dataset.p;if(i==null)return;S.pre[i]=e.target.checked;save()};$('prereset').onclick=()=>{S.pre={};save();pre()};
+function log(){const t=S.log.reduce((a,r)=>(a.m+=r.m,a.x+=r.x,a.c+=r.c,a.e+=r.e,a),{m:0,x:0,c:0,e:0});const xph=t.m?t.x/t.m*60:0,cph=t.m?t.c/t.m*60:0;
+const now=+S.xpnow||0,left=Math.max(0,1165573-now);const by={};S.log.forEach(r=>{by[r.t]=by[r.t]||{m:0,x:0};by[r.t].m+=r.m;by[r.t].x+=r.x});const best=Object.entries(by).filter(([,v])=>v.m).sort((a,b)=>b[1].x/b[1].m-a[1].x/a[1].m)[0];
+$('kpis').innerHTML=[['XP por hora',t.m?fmt(xph):'—'],['Dinheiro por hora',t.m?'$'+fmt(cph):'—'],['Taxa de exfil',S.log.length?Math.round(t.e/S.log.length*100)+'%':'—'],['Falta para o 70',now?fmt(left)+' XP':'informe seu XP'],['Horas até o 70',now&&xph?(left/xph).toFixed(1).replace('.',',')+' h':'—'],['Modo que mais rende',best?best[0]:'—']].map(([a,b])=>`<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join('');
+$('lb').innerHTML=S.log.map((r,i)=>`<tr><td>${esc(r.t)}</td><td class="n">${r.m}</td><td class="n">${fmt(r.x)}</td><td class="n">$${fmt(r.c)}</td><td>${r.e?'Sim':'Morreu'}</td><td><button data-del="${i}" aria-label="Apagar linha" style="min-height:36px;padding:4px 10px">×</button></td></tr>`).reverse().join('')||'<tr><td colspan="6" class="hint">Nenhuma partida anotada ainda.</td></tr>'}
+$('lf').onsubmit=e=>{e.preventDefault();const m=+$('lm').value,x=+$('lx').value;if(!m||m<1||$('lx').value===''){$('lerr').textContent='Preencha minutos e XP.';return}$('lerr').textContent='';S.log.push({t:$('lt').value,m,x,c:+$('lc').value||0,e:+$('le').value});$('lm').value=$('lx').value='';$('lc').value=0;save();log()};
+['lm','lx'].forEach(i=>$(i).oninput=()=>$('lerr').textContent='');
+$('lb').onclick=e=>{const b=e.target.closest('[data-del]');if(b){S.log.splice(+b.dataset.del,1);save();log()}};
+$('xpnow').value=S.xpnow;$('xpnow').oninput=()=>{S.xpnow=$('xpnow').value;save();log()};
+$('bkcopy').onclick=async()=>{try{await navigator.clipboard.writeText(bk.value);$('bkcopy').textContent='Copiado'}catch(e){bk.select();$('bkcopy').textContent='Selecionado: copie'}};
+$('bkload').onclick=()=>{try{const d=JSON.parse(bk.value);if(typeof d!=='object'||!d)throw 0;S=Object.assign(S,d);save();draw();steps();keys();pre();log();show('mirae');$('bkload').textContent='Importado'}catch(e){$('bkload').textContent='Texto inválido'}};
+let wipeArm=false;$('wipe').onclick=()=>{if(!wipeArm){wipeArm=true;$('wipe').textContent='Toque de novo para apagar';return}wipeArm=false;$('wipe').textContent='Apagar tudo';S={pos:{},route:[],custom:[],keys:{},done:{},pre:{},log:[],xpnow:'',layers:{rota:1,chave:1,fora:1,meus:1}};$('xpnow').value='';save();draw();steps();keys();pre();log();show('mirae')};
+const surl=()=>{try{return localStorage.getItem('dmz-sync-url')||''}catch(e){return ''}};
+const sst=t=>$('sst').textContent=t;
+function renderAll(){$('xpnow').value=S.xpnow||'';document.querySelectorAll('[data-layer]').forEach(b=>b.setAttribute('aria-pressed',!!S.layers[b.dataset.layer]));draw();steps();keys();pre();log();show(sel)}
+async function push(){const u=surl();if(!u||!navigator.onLine){sst('Offline: será enviado quando voltar a conexão.');return}
+try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'push',state:S})});const d=await r.json();if(!d.ok)throw new Error(d.error||'falha');sst('Enviado para a planilha às '+new Date().toLocaleTimeString('pt-BR'))}catch(e){sst('Não foi possível enviar: '+e.message)}}
+async function pull(){const u=surl();if(!u||!navigator.onLine)return;
+try{const r=await fetch(u+(u.includes('?')?'&':'?')+'action=get');const d=await r.json();if(!d.ok)throw new Error(d.error||'falha');
+if(d.state&&(d.state.updatedAt||0)>(S.updatedAt||0)){S=Object.assign(S,d.state);save(false);renderAll();sst('Atualizado com os dados da planilha.')}else{await push()}}catch(e){sst('Não foi possível ler a planilha: '+e.message)}}
+$('surl').value=surl();
+$('ssave').onclick=()=>{const v=$('surl').value.trim();if(v&&!/^https:\/\/script\.google\.com\//.test(v)){sst('A URL precisa começar com https://script.google.com/');return}try{localStorage.setItem('dmz-sync-url',v)}catch(e){}sst(v?'URL salva. Sincronizando...':'Sincronização desligada.');pull()};
+$('snow').onclick=()=>{sst('Sincronizando...');pull()};
+window.addEventListener('online',pull);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+bk.value=JSON.stringify(S);draw();fit();show('mirae');steps();keys();pre();log();pull();
+}
+</script>
+</body>
+</html>
