@@ -61,6 +61,10 @@ button[aria-pressed=true]{background:var(--olive);color:var(--onol)}
 .pin.has{box-shadow:0 0 0 4px var(--gold),0 2px 6px #0009}
 .pin.on{outline:3px solid var(--amber);outline-offset:3px}
 .pin.dim{opacity:.25}
+.pin.of{width:18px;height:18px;font-size:10px;border-width:1.5px;box-shadow:0 1px 3px #0009}
+.tiles img{position:absolute;display:block;pointer-events:none;user-select:none}
+#obar button{min-height:36px;padding:5px 10px;font-size:14px}
+#obar button i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:2px}
 .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
 .zoom button{width:44px;justify-content:center;padding:0;background:#f4f0e3;color:#1d2418;border-color:#1d2418}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);margin-top:8px}
@@ -91,10 +95,13 @@ button[aria-pressed=true]{background:var(--olive);color:var(--onol)}
 <button data-layer="chave" aria-pressed="true">Chaves</button>
 <button data-layer="fora" aria-pressed="true">Fora da rota</button>
 <button data-layer="meus" aria-pressed="true">Meus pontos</button>
+<button id="offmap" aria-pressed="true">Mapa oficial</button>
 </div>
+<div class="bar" id="obar" aria-label="Marcadores oficiais"></div>
 <div class="map" id="map"><div class="stage" id="stage"></div>
 <div class="zoom"><button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button><button id="zfit" aria-label="Ver tudo">⤢</button></div></div>
 <p class="hint" id="st"></p>
+<p class="hint" id="attr">Mapa e marcadores oficiais carregados ao vivo de callofduty.com (© Activision). Nada disso fica guardado neste projeto; sem internet aparece o esquema próprio.</p>
 <div class="legend"><span><i style="background:var(--teal)"></i>Baixa</span><span><i style="background:var(--amber)"></i>Média</span><span><i style="background:var(--red)"></i>Alta/extrema</span><span><i style="background:var(--gray)"></i>Fora da rota</span><span><i style="background:#6b4fbf;border-radius:3px"></i>Seus pontos</span><span><i style="background:var(--gold)"></i>Você tem a chave</span><span>K = porta com chave</span></div>
 </section>
 <aside>
@@ -191,7 +198,16 @@ let pushT=null;const save=(remote=true)=>{if(remote)S.updatedAt=Date.now();try{l
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Math.round(n).toLocaleString('pt-BR');
 const map=$('map'),stage=$('stage'),side=$('side'),st=$('st'),bk=$('bk');
-const all=()=>L.concat(S.custom.map(c=>({...c,t:'cu',go:[c.note||'Ponto marcado por você.'],loot:[],keys:[]})));
+const OS=0.1775,OXo=-97.45,OYo=-38.85,toF=(X,Y)=>[X*OS+OXo,Y*OS+OYo];
+const OC={fortress:['Fortalezas','F','#b0472a'],fireStation:['Bombeiros','B','#c2392f'],clinic:['Clínicas','+','#1f8a6f'],policeStation:['Delegacias','D','#2f5fa8'],ammoCache:['Munição e armadura','M','#8a6d1f'],uavTower:['Torres UAV','U','#4d5560'],lieutenantHunt:['Torres de Tenente','T','#7a2f8a'],compound:['Compounds','C','#5d6b2f'],gasStation:['Postos','G','#6b6b6b'],marineGasStation:['Postos marítimos','N','#2f6b6b']};
+const OLdef={fortress:1,fireStation:1,clinic:0,policeStation:1,ammoCache:0,uavTower:0,lieutenantHunt:1,compound:1,gasStation:0,marineGasStation:0};
+const OL=()=>S.olayers||(S.olayers={...OLdef});
+const MAPDATA='https://map-vnext-server.infra-ext.activision.com/mapdata/all?mapPath=%2Fcontent%2Fatvi%2Fcallofduty%2Fguides%2Fweb%2Fen%2Fmodernwarfare4%2Fdmz-maps%2Fhajin';
+const TILE='https://www.callofduty.com/cdn/blog/guides/maps/mw4/dmz/hajin/baselayer/v1/tiles/';
+let OF=[];
+function setOF(d){try{OF=(d.features||[]).filter(f=>!/^poiLabel/.test(f.properties.category)).map((f,i)=>{const c=f.properties.category.replace('dmz_','').replace(/^fortress_.*/,'fortress');const[x,y]=toF(+f.geometry.coordinates[0],+f.geometry.coordinates[1]);return{id:'o'+c+i,n:String(f.properties.name||OC[c]?.[0]||c),cat:c,t:'of',x,y,go:['Marcador oficial: '+(OC[c]?.[0]||c)+'.'],loot:[],keys:[]}}).filter(o=>OC[o.cat])}catch(e){OF=[]}}
+try{const c=localStorage.getItem('dmz-official-v1');if(c)setOF(JSON.parse(c))}catch(e){}
+const all=()=>L.concat(S.custom.map(c=>({...c,t:'cu',go:[c.note||'Ponto marcado por você.'],loot:[],keys:[]})),OF);
 const P=id=>S.pos[id]||(all().find(l=>l.id===id)||{}),xy=id=>{const p=S.pos[id];if(p)return p;const l=all().find(l=>l.id===id);return l?[l.x,l.y]:[0,0]};
 const land='M44 236 C70 214 118 200 156 200 C190 202 214 214 232 248 C250 262 278 270 312 268 C352 262 392 258 436 270 C470 282 490 300 488 330 C478 356 452 368 446 398 C440 430 462 470 452 510 C440 538 380 548 330 546 C270 544 210 528 150 512 C100 500 60 490 42 452 C30 410 30 300 44 236Z';
 const roads=[[[125,253],[110,300],[78,362]],[[78,362],[180,350],[298,350]],[[270,315],[298,350],[342,415],[360,482]],[[106,436],[178,466],[262,460],[314,453],[410,436]],[[298,350],[366,381],[410,436]],[[366,381],[412,308]],[[236,418],[314,453]],[[178,466],[262,500],[398,504]]];
@@ -218,17 +234,18 @@ function view(){const r=map.clientWidth,h=map.clientHeight;z=Math.max(1,Math.min
 function zoomAt(f,cx,cy){const nz=Math.max(1,Math.min(5,z*f));tx=cx-(cx-tx)*nz/z;ty=cy-(cy-ty)*nz/z;z=nz;view()}
 function focus(id){const[x,y]=xy(id);z=Math.max(z,2.2);tx=map.clientWidth/2-x/W*map.clientWidth*z;ty=map.clientHeight/2-y/H*map.clientHeight*z;view();show(id)}
 function layerOf(l){return l.t==='cu'?'meus':l.s?'rota':l.keys.length?'chave':'fora'}
+function tiles(){if(img||S.offmap===0)return'';let h='<div class="tiles">';const u=512*OS;for(let c=0;c<8;c++)for(let r=0;r<8;r++){const x=c*u+OXo,y=r*u+OYo;if(x>W||y>H||x+u<0||y+u<0)continue;h+=`<img src="${TILE}3/${c}/${r}.png" alt="" loading="lazy" onerror="this.remove()" style="left:${x/W*100}%;top:${y/H*100}%;width:${u/W*100+.05}%;height:${u/H*100+.05}%">`}return h+'</div>'}
 function draw(){
 const own=new Set(Object.keys(S.keys).filter(k=>S.keys[k]));
 const route=S.route.filter(id=>all().some(l=>l.id===id)).map(xy);
-stage.innerHTML=(img?`<img src="${img}" alt="">`:base)+`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${route.length>1?`<polyline points="${route.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#f2c230" stroke-width="3" stroke-dasharray="8 6" vector-effect="non-scaling-stroke"/>`:''}${route.map((p,i)=>`<g><circle cx="${p[0]+15}" cy="${p[1]-15}" r="8" fill="#f2c230"/><text x="${p[0]+15}" y="${p[1]-11.5}" font-size="10" font-weight="700" text-anchor="middle" fill="#1d2418">${i+1}</text></g>`).join('')}</svg>`+
-all().map(l=>{const[x,y]=xy(l.id),on=S.layers[layerOf(l)];const has=l.keys.some(k=>own.has(k));return `<button class="pin${l.sm?' sm':''}${l.t==='cu'?' cu':''}${l.keys.length?' key':''}${has?' has':''}${l.id===sel?' on':''}${on?'':' dim'}" data-id="${l.id}" style="left:${x/W*100}%;top:${y/H*100}%;background:${C[l.t]||''}" aria-label="${esc(l.n)}">${l.s||''}</button>`}).join('');
+stage.innerHTML=(img?`<img src="${img}" alt="">`:base)+tiles()+`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${route.length>1?`<polyline points="${route.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#f2c230" stroke-width="3" stroke-dasharray="8 6" vector-effect="non-scaling-stroke"/>`:''}${route.map((p,i)=>`<g><circle cx="${p[0]+15}" cy="${p[1]-15}" r="8" fill="#f2c230"/><text x="${p[0]+15}" y="${p[1]-11.5}" font-size="10" font-weight="700" text-anchor="middle" fill="#1d2418">${i+1}</text></g>`).join('')}</svg>`+
+all().filter(l=>l.t!=='of'||OL()[l.cat]).map(l=>{const[x,y]=xy(l.id),on=l.t==='of'?1:S.layers[layerOf(l)];if(l.t==='of')return `<button class="pin of${l.id===sel?' on':''}" data-id="${l.id}" style="left:${x/W*100}%;top:${y/H*100}%;background:${OC[l.cat][2]}" aria-label="${esc(l.n)}">${OC[l.cat][1]}</button>`;const has=l.keys.some(k=>own.has(k));return `<button class="pin${l.sm?' sm':''}${l.t==='cu'?' cu':''}${l.keys.length?' key':''}${has?' has':''}${l.id===sel?' on':''}${on?'':' dim'}" data-id="${l.id}" style="left:${x/W*100}%;top:${y/H*100}%;background:${C[l.t]||''}" aria-label="${esc(l.n)}">${l.s||''}</button>`}).join('');
 view();
 st.textContent={ver:'Arraste para mover, roda do mouse ou pinça para zoom, toque num pino para a ficha.',rota:`Toque nos pinos na ordem da sua rota (${S.route.length} paradas).`,marcar:'Toque num ponto vazio do mapa para criar um pino seu.',mover:'Arraste os pinos para a posição certa.'}[mode];}
 function show(id){sel=id;const l=all().find(x=>x.id===id);if(!l)return;map.querySelectorAll('.pin').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
 const sec=(h,a)=>a.length?`<h4>${h}</h4><ul>${a.join('')}</ul>`:'';
 const keys=l.keys.map(k=>`<li>${S.keys[k]?'<b>Você tem:</b> ':''}<b>${esc(K[k][0])}</b>: ${esc(K[k][1])}</li>`);
-let h=`<h3>${l.s?l.s+'. ':''}${esc(l.n)}</h3><span class="tag" style="background:${l.t==='cu'?'#6b4fbf':C[l.t]}">${l.t==='cu'?'Seu ponto':T[l.t]}</span>${sec('O que fazer',l.go.map(x=>`<li>${esc(x)}</li>`))}${sec('Portas com chave',keys)}${sec('Loot',l.loot.map(x=>`<li>${esc(x)}</li>`))}`;
+let h=`<h3>${l.s?l.s+'. ':''}${esc(l.n)}</h3><span class="tag" style="background:${l.t==='cu'?'#6b4fbf':l.t==='of'?OC[l.cat][2]:C[l.t]}">${l.t==='cu'?'Seu ponto':l.t==='of'?'Oficial: '+OC[l.cat][0]:T[l.t]}</span>${sec('O que fazer',l.go.map(x=>`<li>${esc(x)}</li>`))}${sec('Portas com chave',keys)}${sec('Loot',l.loot.map(x=>`<li>${esc(x)}</li>`))}`;
 h+=`<div class="row"><button data-act="addroute">${S.route.includes(id)?'Tirar da rota':'Pôr na minha rota'}</button>${l.t==='cu'?'<button data-act="del">Apagar ponto</button>':''}</div>`;
 if(l.t==='cu')h+=`<h4>Nome e nota</h4><input id="cn" value="${esc(l.n)}" style="width:100%"><input id="cnote" value="${esc(l.note||'')}" placeholder="ex.: telefone de Dynamic Op" style="width:100%;margin-top:6px"><div class="row"><button data-act="saveci">Salvar</button></div>`;
 side.innerHTML=h;}
@@ -290,6 +307,11 @@ $('ssave').onclick=()=>{const v=$('surl').value.trim();if(v&&!/^https:\/\/script
 $('snow').onclick=()=>{sst('Sincronizando...');pull()};
 window.addEventListener('online',pull);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+function obar(){$('obar').innerHTML=Object.entries(OC).map(([k,[n,,c]])=>`<button data-ol="${k}" aria-pressed="${!!OL()[k]}"><i style="background:${c}"></i>${n}</button>`).join('');$('offmap').setAttribute('aria-pressed',S.offmap!==0)}
+$('obar').onclick=e=>{const b=e.target.closest('[data-ol]');if(!b)return;OL()[b.dataset.ol]=OL()[b.dataset.ol]?0:1;save();obar();draw()};
+$('offmap').onclick=()=>{S.offmap=S.offmap===0?1:0;save();obar();draw()};
+if(navigator.onLine)fetch(MAPDATA).then(r=>r.json()).then(d=>{setOF(d);try{localStorage.setItem('dmz-official-v1',JSON.stringify(d))}catch(e){}draw();show(sel)}).catch(()=>{});
+obar();
 bk.value=JSON.stringify(S);draw();fit();show('mirae');steps();keys();pre();log();pull();
 }
 </script>

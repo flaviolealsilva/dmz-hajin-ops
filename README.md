@@ -35,6 +35,7 @@ O DMZ de MW4 recompensa quem sabe **para onde ir e em que ordem**. Os guias est�
 | 📈 **Ritmo de farm** | Anote cada partida: XP/h, $/h, taxa de exfil, modo que mais rende e horas até o nível 70 |
 | 📶 **Offline** | Service worker: abre sem internet depois do primeiro acesso |
 | ☁️ **Sync com Google Sheets** | Mesmos dados no celular e no PC, com abas de análise na sua planilha |
+| 🛰️ **Mapa oficial ao vivo** | O Tac-Map e os marcadores oficiais (bombeiros, clínicas, delegacias, munição, torres UAV, Tenentes, compounds, fortalezas) vêm direto de callofduty.com; nada é copiado para o repositório |
 | 🖼️ **Seu print do mapa oficial** | Carregue o print e os pinos aparecem por cima (fica só no seu aparelho) |
 
 ## Instalar no celular
@@ -98,7 +99,7 @@ Os dados mudam a cada temporada: posição de pino, chave nova, loot, missão. V
 
 ## Aviso
 
-Projeto de fã, gratuito e sem fins lucrativos. **Sem afiliação com Activision, Infinity Ward ou Call of Duty.** Nomes do jogo pertencem aos seus donos. O repositório **não** inclui o mapa oficial nem artes do jogo: o app desenha o próprio esquema, e o print oficial só é carregado por você, no seu aparelho. Os dados vêm de guias da comunidade (nov–dez 2026) e podem mudar com atualizações. Sem glitches ou exploits.
+Projeto de fã, gratuito e sem fins lucrativos. **Sem afiliação com Activision, Infinity Ward ou Call of Duty.** Nomes do jogo pertencem aos seus donos. O repositório **não** inclui o mapa oficial nem artes do jogo. O mapa e os marcadores oficiais são exibidos direto dos servidores da Activision (callofduty.com), com crédito na tela; sem internet, o app mostra um esquema próprio. O print que você carregar fica só no seu aparelho. Os dados vêm de guias da comunidade (nov–dez 2026) e podem mudar com atualizações. Sem glitches ou exploits.
 
 ---
 
