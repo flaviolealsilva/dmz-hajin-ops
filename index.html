@@ -193,7 +193,26 @@ const fmt=n=>Math.round(n).toLocaleString('pt-BR');
 const map=$('map'),stage=$('stage'),side=$('side'),st=$('st'),bk=$('bk');
 const all=()=>L.concat(S.custom.map(c=>({...c,t:'cu',go:[c.note||'Ponto marcado por você.'],loot:[],keys:[]})));
 const P=id=>S.pos[id]||(all().find(l=>l.id===id)||{}),xy=id=>{const p=S.pos[id];if(p)return p;const l=all().find(l=>l.id===id);return l?[l.x,l.y]:[0,0]};
-const base=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><rect width="${W}" height="${H}" fill="#2b2a22"/><path d="M430 266C478 300 486 340 478 380C470 430 470 480 448 522L526 540V250Z" fill="#1d2b33"/><polygon points="45,222 150,212 228,262 330,274 430,266 478,300 468,420 448,522 330,546 200,522 62,500 36,380" fill="#4b5a52" stroke="#9fb3a6" stroke-width="2"/><path d="M60 300C120 330 160 300 210 340S300 300 360 330 420 300 450 330" fill="none" stroke="#2f4a52" stroke-width="7" opacity=".8"/><g fill="#e6e2d2" font-family="Barlow Condensed,sans-serif" font-size="10" font-weight="700" text-anchor="middle">${L.filter(l=>!l.sm&&l.id!=='casino').map(l=>`<text x="${l.x}" y="${l.y+31}" paint-order="stroke" stroke="#2b2a22" stroke-width="2.5">${esc(l.n.toUpperCase())}</text>`).join('')}</g></svg>`;
+const land='M44 236 C70 214 118 200 156 200 C190 202 214 214 232 248 C250 262 278 270 312 268 C352 262 392 258 436 270 C470 282 490 300 488 330 C478 356 452 368 446 398 C440 430 462 470 452 510 C440 538 380 548 330 546 C270 544 210 528 150 512 C100 500 60 490 42 452 C30 410 30 300 44 236Z';
+const roads=[[[125,253],[110,300],[78,362]],[[78,362],[180,350],[298,350]],[[270,315],[298,350],[342,415],[360,482]],[[106,436],[178,466],[262,460],[314,453],[410,436]],[[298,350],[366,381],[410,436]],[[366,381],[412,308]],[[236,418],[314,453]],[[178,466],[262,500],[398,504]]];
+const urban=[[300,402,70,28],[350,366,48,26],[392,424,40,22],[258,304,46,20],[284,340,34,18],[392,296,44,24],[90,426,40,18],[60,352,44,20],[110,244,42,18],[340,472,40,16]];
+const trees=[];for(let i=0;i<70;i++){const a=(i*137.5)%360,r=20+((i*53)%120);const x=150+Math.cos(a)*r*0.9,y=420+Math.sin(a)*r*0.5;if(x>48&&x<250&&y>300&&y<520)trees.push([x|0,y|0])}
+const base=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6L6 0" stroke="#5b4a36" stroke-width="1"/></pattern></defs>
+<rect width="${W}" height="${H}" fill="#2b2620"/><rect width="${W}" height="${H}" fill="url(#hatch)" opacity=".35"/>
+<path d="M210 120C260 150 300 200 320 250L230 250C215 210 200 170 210 120Z" fill="#3a3226" opacity=".8"/>
+<path d="${land}" fill="#53625a" stroke="#a9bcae" stroke-width="2"/>
+<path d="M232 250C262 262 300 268 340 262C380 256 410 258 436 270" fill="none" stroke="#2c4a57" stroke-width="9" stroke-linecap="round"/>
+<path d="M446 280C478 300 492 330 482 360C470 392 452 404 450 440C448 480 466 510 452 540L526 560V250Z" fill="#22394a"/>
+<path d="M60 280C92 300 120 320 150 330S210 340 238 330C262 322 280 330 296 360" fill="none" stroke="#2c4a57" stroke-width="5" stroke-linecap="round"/>
+<path d="M90 488C140 480 190 470 240 478S320 496 372 494C410 492 432 480 452 470" fill="none" stroke="#2c4a57" stroke-width="7" stroke-linecap="round"/>
+<g fill="none" stroke="#7d8f80" stroke-width="1">${[[236,418,34,18],[236,418,24,12],[236,418,13,6],[150,380,26,12],[150,380,15,7]].map(([x,y,a,b])=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}"/>`).join('')}</g>
+<g fill="#3f5045">${trees.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.2"/>`).join('')}</g>
+<g fill="#454f4a" stroke="#6d7a72" stroke-width=".6">${urban.map(([x,y,w,h])=>`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="2"/>`).join('')}</g>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">${roads.map(r=>`<polyline points="${r.map(p=>p.join(',')).join(' ')}" stroke="#2b2a22" stroke-width="4.2"/><polyline points="${r.map(p=>p.join(',')).join(' ')}" stroke="#d9d0b4" stroke-width="2"/>`).join('')}</g>
+<g fill="#cfc6a8" font-family="Barlow Condensed,sans-serif" font-size="11" font-weight="700" letter-spacing="2" opacity=".75"><text x="150" y="150" text-anchor="middle">COREIA DO NORTE</text><text x="300" y="590" text-anchor="middle">COREIA DO SUL</text><text x="490" y="470" text-anchor="middle" transform="rotate(-90 490 470)">BAÍA</text></g>
+<g transform="translate(470 120)" fill="none" stroke="#cfc6a8" stroke-width="1.5"><circle r="16"/><path d="M0 -22L5 0L0 22L-5 0Z" fill="#cfc6a8" stroke="none" opacity=".8"/></g><text x="470" y="92" text-anchor="middle" fill="#cfc6a8" font-family="Barlow Condensed,sans-serif" font-size="12" font-weight="700">N</text>
+<g fill="#e6e2d2" font-family="Barlow Condensed,sans-serif" font-size="10" font-weight="700" text-anchor="middle">${L.filter(l=>!l.sm&&l.id!=='casino').map(l=>`<text x="${l.x}" y="${l.y+31}" paint-order="stroke" stroke="#2b2a22" stroke-width="2.5">${esc(l.n.toUpperCase())}</text>`).join('')}</g>
+<text x="263" y="676" text-anchor="middle" fill="#9a937c" font-family="Barlow,sans-serif" font-size="10">Esquema próprio do DMZ Hajin Ops, sem arte oficial</text></svg>`;
 let z=1,tx=0,ty=0,mode='ver',sel='mirae';
 function view(){const r=map.clientWidth,h=map.clientHeight;z=Math.max(1,Math.min(5,z));tx=Math.min(0,Math.max(r-r*z,tx));ty=Math.min(0,Math.max(h-h*z,ty));stage.style.transform=`translate(${tx}px,${ty}px) scale(${z})`;stage.style.setProperty('--iz',1/z)}
 function zoomAt(f,cx,cy){const nz=Math.max(1,Math.min(5,z*f));tx=cx-(cx-tx)*nz/z;ty=cy-(cy-ty)*nz/z;z=nz;view()}

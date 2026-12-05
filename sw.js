@@ -1,5 +1,5 @@
 // Service worker: deixa o app abrir offline. Mude VERSION a cada release.
-const VERSION = 'dmz-hajin-ops-v1';
+const VERSION = 'dmz-hajin-ops-v2';
 const SHELL = ['./', 'index.html', 'data.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
